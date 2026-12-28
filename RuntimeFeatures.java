@@ -47,6 +47,39 @@ final class RuntimeFeatures {
 			client.player.setSprinting(shouldSprint);
 		}
 
+		// Keep a totem in the offhand whenever AutoTotem is enabled.
+		if (Module.enabled("AutoTotem") && client.gameMode != null) {
+			var inventory = client.player.getInventory();
+			boolean hasTotem = inventory.offhand.getItem() == net.minecraft.world.item.Items.TOTEM_OF_UNDYING;
+			if (!hasTotem) {
+				for (int slot = 0; slot < 9; slot++) {
+					if (inventory.getItem(slot).getItem() == net.minecraft.world.item.Items.TOTEM_OF_UNDYING) {
+						client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId, 45, slot, net.minecraft.world.inventory.ClickType.SWAP, client.player);
+						break;
+					}
+				}
+			}
+		}
+
+		// AutoGApple consumes a golden apple when health is low and one is
+		// available in the hotbar. It never opens or rearranges the inventory.
+		if (Module.enabled("AutoGApple") && client.gameMode != null
+				&& client.player.getHealth() <= 15.0F && !client.player.getFoodData().needsFood()
+				&& !client.player.isUsingItem()) {
+			int appleSlot = -1;
+			for (int slot = 0; slot < 9; slot++) {
+				var stack = client.player.getInventory().getItem(slot);
+				if (stack.is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE)
+						|| stack.is(net.minecraft.world.item.Items.GOLDEN_APPLE)) { appleSlot = slot; break; }
+			}
+			if (appleSlot >= 0) {
+				int previousSlot = client.player.getInventory().getSelectedSlot();
+				client.player.getInventory().setSelectedSlot(appleSlot);
+				client.gameMode.useItem(client.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+				client.player.getInventory().setSelectedSlot(previousSlot);
+			}
+		}
+
 		// TriggerBot attacks only the living entity currently under the crosshair.
 		if (Module.enabled("TriggerBot") && client.gameMode != null
 				&& client.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit) {
