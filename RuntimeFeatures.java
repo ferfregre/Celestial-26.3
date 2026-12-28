@@ -47,20 +47,6 @@ final class RuntimeFeatures {
 			client.player.setSprinting(shouldSprint);
 		}
 
-		// Keep a totem in the offhand whenever AutoTotem is enabled.
-		if (Module.enabled("AutoTotem") && client.gameMode != null) {
-			var inventory = client.player.getInventory();
-			boolean hasTotem = inventory.offhand.getItem() == net.minecraft.world.item.Items.TOTEM_OF_UNDYING;
-			if (!hasTotem) {
-				for (int slot = 0; slot < 9; slot++) {
-					if (inventory.getItem(slot).getItem() == net.minecraft.world.item.Items.TOTEM_OF_UNDYING) {
-						client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId, 45, slot, net.minecraft.world.inventory.ClickType.SWAP, client.player);
-						break;
-					}
-				}
-			}
-		}
-
 		// AutoGApple consumes a golden apple when health is low and one is
 		// available in the hotbar. It never opens or rearranges the inventory.
 		if (Module.enabled("AutoGApple") && client.gameMode != null
