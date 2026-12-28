@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
@@ -128,9 +129,7 @@ final class KillAuraFeature {
             case "Наводка" -> Comparator.comparingDouble(e -> aimAngle(client, e));
             default -> Comparator.comparingDouble(client.player::distanceTo);
         };
-        return candidates.stream().min(Comparator
-                .comparingInt((LivingEntity e) -> client.player.isAlliedTo(e) ? 1 : 0)
-                .thenComparing(comparator)
+        return candidates.stream().min(comparator
                 .thenComparingDouble(client.player::distanceTo)
                 .thenComparingInt(Entity::getId)).orElse(null);
     }
@@ -142,8 +141,8 @@ final class KillAuraFeature {
             if (!bool(module, "Игроки", true)) return false;
             if (entity.getArmorValue() == 0 && !bool(module, "Голые", true)) return false;
             if (entity.isInvisible() && !bool(module, "Невидимые", true)) return false;
-            if (bool(module, "Тиммейты", false) && client.player.isAlliedTo(entity)) return false;
-        } else if (entity instanceof Villager) {
+            if (!bool(module, "Тиммейты", false) && client.player.isAlliedTo(entity)) return false;
+        } else if (entity instanceof Villager || entity instanceof WanderingTrader) {
             if (!bool(module, "Жители", false)) return false;
         } else if (entity instanceof Animal) {
             if (!bool(module, "Животные", false)) return false;
