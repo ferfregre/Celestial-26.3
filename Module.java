@@ -1,0 +1,143 @@
+package dev.iney;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Properties;
+import net.fabricmc.loader.api.FabricLoader;
+
+public final class Module {
+	enum Category {
+		INTERFACE("Interface", "2D Render", "monitor"), CLICKGUI("Click GUI", "2D Render", "bolt"),
+		PLAYER("Player", "3D Render", "person"), WORLD("World", "3D Render", "eye"),
+		UTILS("Utils", "Other", "dots"), CONFIGS("Configs", "Other", "grid"),
+		FRIENDS("Friends", "Other", "people"), THEMES("Themes", "Other", "brush");
+
+		final String title, section, icon;
+		float glow;
+
+		Category(String title, String section, String icon) {
+			this.title = title;
+			this.section = section;
+			this.icon = icon;
+		}
+	}
+
+	static final class Setting {
+		enum Type { BOOL, SLIDER, MODE }
+
+		final String name;
+		final Type type;
+		final double min, max;
+		final String[] modes;
+		double value;
+		float anim;
+
+		private Setting(String name, Type type, double value, double min, double max, String... modes) {
+			this.name = name;
+			this.type = type;
+			this.value = value;
+			this.min = min;
+			this.max = max;
+			this.modes = modes;
+		}
+
+		static Setting bool(String n, boolean v) { return new Setting(n, Type.BOOL, v ? 1 : 0, 0, 1); }
+		static Setting slider(String n, double v, double min, double max) { return new Setting(n, Type.SLIDER, v, min, max); }
+		static Setting mode(String n, String... m) { return new Setting(n, Type.MODE, 0, 0, m.length - 1, m); }
+
+		void set(double v) { value = Math.clamp(v, min, max); }
+		float fraction() { return (float) ((value - min) / Math.max(max - min, 1e-6)); }
+	}
+
+	static final Setting SPEED = Setting.slider("Скорость", 1, 0.5, 2);
+	static final Setting SNOW = Setting.bool("Снег", true);
+	static final Setting DIM = Setting.slider("Затемнение", 0.45, 0, 0.8);
+	static final Setting COLOR = Setting.mode("Цвет", "Лёд", "Сакура", "Мята", "Янтарь");
+	private static final int[] ACCENTS = {0xFF7FA8FF, 0xFFFF8FC0, 0xFF5EE0B0, 0xFFFFBC5C};
+
+	static int accent() { return ACCENTS[(int) COLOR.value]; }
+
+	final String name, desc;
+	final Category category;
+	final List<Setting> settings;
+	boolean enabled, expanded;
+	float hover, on, open;
+
+	private Module(Category category, String name, String desc, Setting... settings) {
+		this.category = category;
+		this.name = name;
+		this.desc = desc;
+		this.settings = List.of(settings);
+	}
+
+	private static Module m(Category c, String n, String d, Setting... s) { return new Module(c, n, d, s); }
+
+	static final List<Module> ALL = List.of(
+			m(Category.PLAYER, "Socials", "Показывает игроков с Iney"),
+			m(Category.PLAYER, "SelfNametag", "Ваш ник в третьем лице"),
+			m(Category.PLAYER, "Hat", "Шляпа над головой игрока",
+					Setting.mode("Режим", "Конус", "Нимб"), Setting.bool("На друзьях", false),
+					Setting.slider("Размер", 1, 0.5, 2), Setting.slider("Высота", 0.3, 0, 1),
+					Setting.slider("Прозрачность", 0.8, 0, 1)),
+			m(Category.PLAYER, "NoRender", "Скрывает оверлеи экрана",
+					Setting.bool("Огонь", true), Setting.bool("Тыква", true)),
+			m(Category.PLAYER, "AppleSkin", "Показывает насыщение и истощение"),
+			m(Category.PLAYER, "ViewModel", "Положение рук и предметов",
+					Setting.slider("X", 0, -1, 1), Setting.slider("Y", 0, -1, 1), Setting.slider("Z", 0, -1, 1)),
+			m(Category.PLAYER, "SwingAnimations", "Меняет анимацию взмаха руки",
+					Setting.mode("Режим", "Плавный", "Круговой"), Setting.slider("Темп", 1, 0.3, 2)),
+			m(Category.PLAYER, "ShaderHands", "Эффекты для рук и предметов"),
+			m(Category.PLAYER, "AspectRatio", "Растягивает экран", Setting.slider("Ширина", 1.78, 1, 2.4)),
+			m(Category.PLAYER, "HoldMyItems", "Анимации предметов и рук"),
+			m(Category.INTERFACE, "Watermark", "Ник и FPS в углу экрана"),
+			m(Category.INTERFACE, "Coordinates", "Координаты и скорость"),
+			m(Category.INTERFACE, "Keybinds", "Список назначенных клавиш"),
+			m(Category.INTERFACE, "MediaPlayer", "Виджет текущего трека"),
+			m(Category.CLICKGUI, "Меню", "Вид и анимации меню", SPEED, SNOW, DIM),
+			m(Category.WORLD, "TimeChanger", "Своё время суток", Setting.slider("Время", 0.5, 0, 1)),
+			m(Category.WORLD, "CustomFog", "Цвет и дальность тумана"),
+			m(Category.UTILS, "AutoSprint", "Бег без лишней клавиши"),
+			m(Category.UTILS, "BetterChat", "Удобный чат"),
+			m(Category.THEMES, "Тема", "Акцентный цвет клиента", COLOR));
+
+	static {
+		for (Module module : ALL) {
+			module.expanded = module.category == Category.CLICKGUI || module.category == Category.THEMES;
+		}
+	}
+
+	private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("iney.properties"); }
+
+	static void load() {
+		var p = new Properties();
+		try (var reader = Files.newBufferedReader(file())) {
+			p.load(reader);
+		} catch (IOException e) {
+			return; // первого запуска файла ещё нет
+		}
+		for (Module module : ALL) {
+			module.enabled = Boolean.parseBoolean(p.getProperty(module.name, "false"));
+			module.on = module.enabled ? 1 : 0;
+			for (Setting s : module.settings) {
+				String v = p.getProperty(module.name + "." + s.name);
+				if (v == null) continue;
+				try { s.set(Double.parseDouble(v)); } catch (NumberFormatException ignored) { }
+			}
+		}
+	}
+
+	static void save() {
+		var p = new Properties();
+		for (Module module : ALL) {
+			p.setProperty(module.name, String.valueOf(module.enabled));
+			for (Setting s : module.settings) p.setProperty(module.name + "." + s.name, String.valueOf(s.value));
+		}
+		try (var writer = Files.newBufferedWriter(file())) {
+			p.store(writer, "Iney");
+		} catch (IOException e) {
+			System.err.println("[Iney] config not saved: " + e);
+		}
+	}
+}
