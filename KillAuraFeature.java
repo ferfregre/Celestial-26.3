@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.EntityHitResult;
@@ -52,7 +52,7 @@ final class KillAuraFeature {
             reset();
             return;
         }
-        if (player.isSpectator() || client.screen != null
+        if (player.isSpectator() || client.gui.screen() != null
                 || Module.enabled("AttackAura") || Module.enabled("TriggerBot")) {
             target = null;
             targetLevel = client.level;
@@ -103,7 +103,7 @@ final class KillAuraFeature {
         boolean resetSprint = bool(module, "Сброс спринта", true) && player.isSprinting();
         if (resetSprint) player.setSprinting(false);
         client.gameMode.attack(player, target);
-        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
         if (resetSprint) player.setSprinting(true);
         lastAttackTick = player.tickCount;
 
@@ -115,11 +115,12 @@ final class KillAuraFeature {
     }
 
     private static LivingEntity chooseTarget(Minecraft client, Module module, double searchRange) {
-        List<LivingEntity> candidates = client.level.entitiesForRendering().stream()
-                .filter(LivingEntity.class::isInstance)
-                .map(LivingEntity.class::cast)
-                .filter(entity -> valid(client, module, entity, searchRange))
-                .toList();
+        java.util.ArrayList<LivingEntity> candidates = new java.util.ArrayList<>();
+        for (Entity entity : client.level.entitiesForRendering()) {
+            if (entity instanceof LivingEntity living && valid(client, module, living, searchRange)) {
+                candidates.add(living);
+            }
+        }
         Comparator<LivingEntity> comparator = switch (mode(module, "Приоритет цели", "Дистанция")) {
             case "Здоровье" -> Comparator.comparingDouble(e -> e.getHealth() + e.getAbsorptionAmount());
             case "Броня" -> Comparator.comparingInt(LivingEntity::getArmorValue);
