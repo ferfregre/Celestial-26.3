@@ -57,7 +57,6 @@ final class RuntimeFeatures {
 					&& client.player.hasLineOfSight(target)
 					&& client.player.getAttackStrengthScale(0.5F) >= 1.0F) {
 				client.gameMode.attack(client.player, target);
-				client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 			}
 		}
 
@@ -75,7 +74,6 @@ final class RuntimeFeatures {
 					.orElse(null);
 			if (target != null && client.player.distanceTo(target) <= 4.0F) {
 				client.gameMode.attack(client.player, target);
-				client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
 			}
 		}
 	}
