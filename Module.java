@@ -59,6 +59,15 @@ public final class Module {
 
 	static int accent() { return ACCENTS[(int) COLOR.value]; }
 
+	static Module find(String name) {
+		return ALL.stream().filter(module -> module.name.equalsIgnoreCase(name)).findFirst().orElse(null);
+	}
+
+	static boolean enabled(String name) {
+		Module module = find(name);
+		return module != null && module.enabled;
+	}
+
 	final String name, desc;
 	final Category category;
 	final List<Setting> settings;
