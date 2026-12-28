@@ -10,6 +10,8 @@ import net.minecraft.client.Minecraft;
 final class RuntimeFeatures {
 	private static Double previousGamma;
 	private static boolean fullBrightWasEnabled;
+	private static boolean autoGAppleWasHoldingUse;
+	private static long autoGAppleNextUse;
 
 	private RuntimeFeatures() { }
 
@@ -47,23 +49,19 @@ final class RuntimeFeatures {
 			client.player.setSprinting(shouldSprint);
 		}
 
-		// AutoGApple consumes a golden apple when health is low and one is
-		// available in the hotbar. It never opens or rearranges the inventory.
-		if (Module.enabled("AutoGApple") && client.gameMode != null
-				&& client.player.getHealth() <= 15.0F && !client.player.getFoodData().needsFood()
-				&& !client.player.isUsingItem()) {
-			int appleSlot = -1;
-			for (int slot = 0; slot < 9; slot++) {
-				var stack = client.player.getInventory().getItem(slot);
-				if (stack.is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE)
-						|| stack.is(net.minecraft.world.item.Items.GOLDEN_APPLE)) { appleSlot = slot; break; }
-			}
-			if (appleSlot >= 0) {
-				int previousSlot = client.player.getInventory().getSelectedSlot();
-				client.player.getInventory().setSelectedSlot(appleSlot);
-				client.gameMode.useItem(client.player, net.minecraft.world.InteractionHand.MAIN_HAND);
-				client.player.getInventory().setSelectedSlot(previousSlot);
-			}
+		// AutoGApple follows Midle's offhand-based behavior: it does not
+		// steal the hotbar selection or consume an apple while food is low.
+		boolean autoGApple = Module.enabled("AutoGApple")
+				&& client.player.getHealth() + client.player.getAbsorptionAmount() <= 15.0F
+				&& (client.player.getOffhandItem().is(net.minecraft.world.item.Items.GOLDEN_APPLE)
+					|| client.player.getOffhandItem().is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE));
+		if (autoGApple && !client.player.isUsingItem() && System.currentTimeMillis() >= autoGAppleNextUse) {
+			client.options.keyUse.setDown(true);
+			autoGAppleWasHoldingUse = true;
+			autoGAppleNextUse = System.currentTimeMillis() + 250L;
+		} else if (!autoGApple && autoGAppleWasHoldingUse) {
+			client.options.keyUse.setDown(false);
+			autoGAppleWasHoldingUse = false;
 		}
 
 		// TriggerBot attacks only the living entity currently under the crosshair.
