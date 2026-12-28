@@ -24,8 +24,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+      # This repository stores the wrapper files at the project root.
+      # Gradle's standard launcher expects them under gradle/wrapper/.
+      - name: Prepare Gradle wrapper
+        run: |
+          mkdir -p gradle/wrapper
+          cp gradle-wrapper.jar gradle/wrapper/gradle-wrapper.jar
+          cp gradle-wrapper.properties gradle/wrapper/gradle-wrapper.properties
+          chmod +x ./gradlew
 
       - name: Build mod
         run: ./gradlew build --no-daemon
