@@ -54,7 +54,7 @@ final class KillAuraFeature {
             return;
         }
         if (player.isSpectator() || client.gui.screen() != null
-                || Module.enabled("AttackAura") || Module.enabled("TriggerBot")) {
+                || Module.enabled("AttackAura") || Module.enabled("TriggerBot") || Module.enabled("killMEGADUPER")) {
             target = null;
             targetLevel = client.level;
             return;
