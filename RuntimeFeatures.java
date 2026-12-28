@@ -98,5 +98,6 @@ final class RuntimeFeatures {
 		}
 
 		KillAuraFeature.tick(client);
+		KillMegaDuperFeature.tick(client);
 	}
 }
