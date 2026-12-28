@@ -12,6 +12,7 @@ final class RuntimeFeatures {
 	private static boolean fullBrightWasEnabled;
 	private static boolean autoGAppleWasHoldingUse;
 	private static long autoGAppleNextUse;
+	private static long autoGAppleLastReset;
 
 	private RuntimeFeatures() { }
 
@@ -49,19 +50,35 @@ final class RuntimeFeatures {
 			client.player.setSprinting(shouldSprint);
 		}
 
-		// AutoGApple follows Midle's offhand-based behavior: it does not
-		// steal the hotbar selection or consume an apple while food is low.
-		boolean autoGApple = Module.enabled("AutoGApple")
-				&& client.player.getHealth() + client.player.getAbsorptionAmount() <= 15.0F
-				&& (client.player.getOffhandItem().is(net.minecraft.world.item.Items.GOLDEN_APPLE)
-					|| client.player.getOffhandItem().is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE));
-		if (autoGApple && !client.player.isUsingItem() && System.currentTimeMillis() >= autoGAppleNextUse) {
-			client.options.keyUse.setDown(true);
-			autoGAppleWasHoldingUse = true;
-			autoGAppleNextUse = System.currentTimeMillis() + 250L;
-		} else if (!autoGApple && autoGAppleWasHoldingUse) {
-			client.options.keyUse.setDown(false);
-			autoGAppleWasHoldingUse = false;
+		// AutoGApple ported from the Midle tick handler: health threshold,
+		// optional absorption, configurable delay, and offhand-only eating.
+		Module appleModule = Module.find("AutoGApple");
+		boolean appleEnabled = appleModule != null && appleModule.enabled;
+		boolean hasOffhandApple = client.player.getOffhandItem().is(net.minecraft.world.item.Items.GOLDEN_APPLE)
+				|| client.player.getOffhandItem().is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE);
+		double appleHealth = client.player.getHealth();
+		if (appleModule != null && appleModule.settings.size() >= 3
+				&& appleModule.settings.get(2).value >= 0.5) {
+			appleHealth += client.player.getAbsorptionAmount();
+		}
+		double appleThreshold = appleModule != null && !appleModule.settings.isEmpty()
+				? appleModule.settings.get(0).value : 15.0;
+		long appleDelay = appleModule != null && appleModule.settings.size() >= 2
+				? (long) appleModule.settings.get(1).value : 0L;
+		boolean shouldEatApple = appleEnabled && hasOffhandApple && appleHealth <= appleThreshold;
+		long now = System.currentTimeMillis();
+		if (!shouldEatApple) {
+			if (autoGAppleWasHoldingUse) {
+				client.options.keyUse.setDown(false);
+				autoGAppleWasHoldingUse = false;
+				autoGAppleLastReset = now;
+			}
+		} else if (now - autoGAppleLastReset >= appleDelay) {
+			if (!client.player.isUsingItem() && client.gameMode != null) {
+				client.gameMode.useItem(client.player, net.minecraft.world.InteractionHand.OFF_HAND);
+			}
+			client.options.keyUse.setDown(client.player.isUsingItem());
+			autoGAppleWasHoldingUse = client.player.isUsingItem();
 		}
 
 		// TriggerBot attacks only the living entity currently under the crosshair.
