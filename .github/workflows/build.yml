@@ -2,7 +2,7 @@ name: Build Celestial JAR
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   workflow_dispatch:
 
 permissions:
