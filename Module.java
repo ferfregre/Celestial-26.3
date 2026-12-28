@@ -9,7 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 public final class Module {
 	enum Category {
-		INTERFACE("Interface", "2D Render", "monitor"), CLICKGUI("Click GUI", "2D Render", "bolt"),
+		COMBAT("Combat", "Combat", "bolt"), INTERFACE("Interface", "2D Render", "monitor"), CLICKGUI("Click GUI", "2D Render", "bolt"),
 		PLAYER("Player", "3D Render", "person"), WORLD("World", "3D Render", "eye"),
 		UTILS("Utils", "Other", "dots"), CONFIGS("Configs", "Other", "grid"),
 		FRIENDS("Friends", "Other", "people"), THEMES("Themes", "Other", "brush");
@@ -75,6 +75,37 @@ public final class Module {
 	private static Module m(Category c, String n, String d, Setting... s) { return new Module(c, n, d, s); }
 
 	static final List<Module> ALL = List.of(
+			// Imported combat module catalogue. Behaviour is ported separately; these entries
+			// make the source modules discoverable without pretending the foreign framework runs here.
+			m(Category.COMBAT, "AimAssist", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AimBot", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AnchorAura", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AntiBot", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AntiCrystal", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AttackAura", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoCart", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoCrystal", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoEC", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoExplosion", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoExtinguish", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoGApple", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoMace", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoPotion", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoSwap", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoTotem", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoTrap", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoWeapon", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "AutoWebTrap", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "BackTrack", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "Blocker", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "CpvpHelper", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "Criticals", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "CrystalOptimizer", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "Hitbox", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "KillAura", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "ShieldBreaker", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "TriggerBot", "Перенесён из Midle; логика требует адаптации"),
+			m(Category.COMBAT, "VelocityControl", "Перенесён из Midle; логика требует адаптации"),
 			m(Category.PLAYER, "Socials", "Показывает игроков с Iney"),
 			m(Category.PLAYER, "SelfNametag", "Ваш ник в третьем лице"),
 			m(Category.PLAYER, "Hat", "Шляпа над головой игрока",
