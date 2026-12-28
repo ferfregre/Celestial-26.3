@@ -46,5 +46,37 @@ final class RuntimeFeatures {
 					&& !client.player.isUsingItem();
 			client.player.setSprinting(shouldSprint);
 		}
+
+		// TriggerBot attacks only the living entity currently under the crosshair.
+		if (Module.enabled("TriggerBot") && client.gameMode != null
+				&& client.hitResult instanceof net.minecraft.world.phys.EntityHitResult hit) {
+			net.minecraft.world.entity.Entity entity = hit.getEntity();
+			if (entity instanceof net.minecraft.world.entity.LivingEntity target
+					&& target.isAlive() && target != client.player
+					&& client.player.distanceTo(target) <= 4.5F
+					&& client.player.hasLineOfSight(target)
+					&& client.player.getAttackStrengthScale(0.5F) >= 1.0F) {
+				client.gameMode.attack(client.player, target);
+				client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			}
+		}
+
+		// KillAura selects the nearest visible living target in melee range.
+		// The vanilla attack cooldown and game-mode interaction are respected.
+		if (Module.enabled("KillAura") && client.gameMode != null
+				&& client.player.getAttackStrengthScale(0.5F) >= 1.0F) {
+			net.minecraft.world.entity.LivingEntity target = client.level.getEntitiesOfClass(
+					net.minecraft.world.entity.LivingEntity.class,
+					client.player.getBoundingBox().inflate(4.0D),
+					entity -> entity != client.player && entity.isAlive()
+							&& !entity.isSpectator() && client.player.hasLineOfSight(entity))
+					.stream()
+					.min(java.util.Comparator.comparingDouble(client.player::distanceTo))
+					.orElse(null);
+			if (target != null && client.player.distanceTo(target) <= 4.0F) {
+				client.gameMode.attack(client.player, target);
+				client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			}
+		}
 	}
 }
