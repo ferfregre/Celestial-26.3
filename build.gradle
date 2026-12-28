@@ -1,6 +1,19 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
+sourceSets {
+	main {
+		java {
+			srcDirs = ['.']
+			include '*.java'
+		}
+		resources {
+			srcDirs = ['.']
+			include '*.json', '*.png', '*.png.mcmeta', '*.ttf'
+		}
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
