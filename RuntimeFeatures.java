@@ -97,24 +97,6 @@ final class RuntimeFeatures {
 			}
 		}
 
-		// KillAura selects the nearest visible living target in melee range.
-		// The vanilla attack cooldown and game-mode interaction are respected.
-		Module auraModule = Module.find("KillAura");
-		double auraRange = auraModule != null && !auraModule.settings.isEmpty()
-				? auraModule.settings.get(0).value : 4.0D;
-		if (Module.enabled("KillAura") && client.gameMode != null
-				&& client.player.getAttackStrengthScale(0.5F) >= 1.0F) {
-			net.minecraft.world.entity.LivingEntity target = client.level.getEntitiesOfClass(
-					net.minecraft.world.entity.LivingEntity.class,
-					client.player.getBoundingBox().inflate(auraRange),
-					entity -> entity != client.player && entity.isAlive()
-							&& !entity.isSpectator() && client.player.hasLineOfSight(entity))
-					.stream()
-					.min(java.util.Comparator.comparingDouble(client.player::distanceTo))
-					.orElse(null);
-			if (target != null && client.player.distanceTo(target) <= auraRange) {
-				client.gameMode.attack(client.player, target);
-			}
-		}
+		KillAuraFeature.tick(client);
 	}
 }
