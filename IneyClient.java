@@ -12,6 +12,7 @@ public class IneyClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Module.load();
+		RuntimeFeatures.register();
 		var category = KeyMapping.Category.register(Draw.id("main"));
 		open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.iney.clickgui",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_RSHIFT, category));

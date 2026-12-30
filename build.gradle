@@ -1,6 +1,19 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
+sourceSets {
+	main {
+		java {
+			srcDirs = ['.']
+			include '*.java'
+		}
+		resources {
+			srcDirs = ['.']
+			include '*.json', '*.png', '*.png.mcmeta', '*.ttf'
+		}
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -10,6 +23,21 @@ processResources {
 	def version = project.version
 	inputs.property "version", version
 	filesMatching("fabric.mod.json") { expand "version": version }
+
+	// Source assets are kept at the repository root; copy them into the
+	// resource-pack locations Minecraft expects.
+	from('.') {
+		include 'ui*.json', 'small*.json', 'onest.ttf'
+		into 'assets/iney/font'
+	}
+	from('.') {
+		include 'en_us.json', 'ru_ru.json'
+		into 'assets/iney/lang'
+	}
+	from('.') {
+		include 'circle.png', 'shadow.png', 'icon_*.png', '*.png.mcmeta'
+		into 'assets/iney/textures/gui'
+	}
 }
 tasks.withType(JavaCompile).configureEach {
 	options.release = 25
